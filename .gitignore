@@ -1,0 +1,11 @@
+# generated data (regenerate with `python code3.py dataset`)
+*.npz
+
+# run outputs
+*_log.txt
+*.png
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
