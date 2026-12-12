@@ -13,7 +13,7 @@ from task2_analysis import observables, within_T_corr, T_KT
 
 OUT = 'slides/figs'
 os.makedirs(OUT, exist_ok=True)
-BG = '#FBFBF8'
+BG = '#FFFFFF'
 INK = '#14213D'
 SOFT = '#4A5568'
 BLUE, ORANGE, TEAL, GRAY, LIGHT = '#2E6FAB', '#D9662B', '#2A9D8F', '#4A5568', '#A0AAB8'
@@ -88,13 +88,13 @@ save(fig, 'task1_observables')
 # ---------------------------------------------------------------- 3) SVM-Kerne bei L = 64
 fig, ax = plt.subplots(1, 2, figsize=(15, 5.2))
 for a, inp, title in zip(ax, ['spins', 'w'], ['input: spins (cos θ, sin θ)', 'input: vortex configuration w']):
-    for k, col, lab in [('linear', LIGHT, 'linear'), ('poly2', BLUE, 'polynomial (degree 2)'), ('rbf', ORANGE, 'RBF')]:
+    for k, col, lab in [('linear', LIGHT, 'linear'), ('poly2', BLUE, 'polynomial'), ('rbf', ORANGE, 'RBF')]:
         s = s2[(64, inp, k)]
         a.errorbar(Ts, r2[f'64_{inp}_{k}_frac'], yerr=r2[f'64_{inp}_{k}_dfrac'], marker='o', ms=4, lw=1.8,
-                   capsize=2, color=col, label=f'{lab}: accuracy {s["acc_test"]:.2f}')
+                   capsize=2, color=col, label=f'{lab} ({s["acc_test"]:.2f})')
     a.axhline(0.5, color=LIGHT, lw=1); tkt_line(a)
     a.set_ylim(-0.03, 1.03); a.set_xlabel('T'); a.set_ylabel('fraction classified "high T"'); a.set_title(title)
-    a.legend(loc='upper left')
+    a.legend(loc='upper left', title='kernel (test accuracy)', title_fontsize=12)
 save(fig, 'svm_kernels_L64')
 
 # ---------------------------------------------------------------- 4) Warum linear scheitert
@@ -109,12 +109,12 @@ ax[0].set_title('linear SVM on spins (L = 32): output is a cosine in φ'); ax[0]
 for k, col, lab in [('m', BLUE, '|m|'), ('E', ORANGE, 'E / L²'), ('rho', TEAL, 'vortex density')]:
     s = s2[(32, f'inv_{k}', 'linear')]
     ax[1].plot(Ts, r2[f'32_inv_{k}_frac'], marker='o', ms=4, lw=1.8, color=col,
-               label=f'{lab}: accuracy {s["acc_test"]:.2f}, T_KT ≈ {s["Tc"]:.3f}')
+               label=f'{lab} ({s["acc_test"]:.2f})')
 ax[1].plot(Ts, r2['32_spins_linear_frac'], marker='o', ms=4, lw=1.2, color=LIGHT,
-           label=f'all spins: accuracy {s2[(32, "spins", "linear")]["acc_test"]:.2f}')
+           label=f'all spins ({s2[(32, "spins", "linear")]["acc_test"]:.2f})')
 ax[1].axhline(0.5, color=LIGHT, lw=1); tkt_line(ax[1])
 ax[1].set_xlabel('T'); ax[1].set_ylabel('fraction classified "high T"')
-ax[1].set_title('linear SVM on ONE rotation-invariant number'); ax[1].legend(loc='lower right', fontsize=11)
+ax[1].set_title('linear SVM on ONE rotation-invariant number'); ax[1].legend(loc='lower right', fontsize=11, title='input (test accuracy)', title_fontsize=11)
 save(fig, 'linear_fails')
 
 # ---------------------------------------------------------------- 5) Was lernt die SVM / das Netz (Korrelation bei festem T, L = 64)
