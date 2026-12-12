@@ -1,8 +1,8 @@
 """Task 2: SVM-Analyse komplett.
 
-Stufen (python task2_analysis.py <stage>):
-  tune  - C, gamma, coef0 per GroupKFold-CV (Gruppen = Ketten) bei L = 32 -> task2_params.json
-  fit   - alle Kerne × Inputs × L mit den getunten Parametern -> task2_results.npz, task2_summary.json
+Stufen (python src/task2_analysis.py <stage>):
+  tune  - C, gamma, coef0 per GroupKFold-CV (Gruppen = Ketten) bei L = 32 -> results/task2_params.json
+  fit   - alle Kerne × Inputs × L mit den getunten Parametern -> results/task2_results.npz, results/task2_summary.json
   plot  - Abbildungen (linear_fails, decision_vs_obs_*, TKT_vs_L)
   all   - alles nacheinander
 """
@@ -16,6 +16,7 @@ import json
 import time
 from code3 import vorticity, energy
 from svm_task2 import load, encode, fit_Tc, bootstrap_Tc, crossings, sigmoid
+from paths import RESULTS, FIGS
 
 LS = [16, 32, 64]
 INPUTS = ['spins', 'w']
@@ -68,11 +69,11 @@ def tune():
                     p['cv_acc_default'] = res['mean_test_score'][i]
             params[inp][k] = p
             print(f'tune {inp:5s} {k:6s}: {p}  ({time.time()-t0:.0f} s)', flush=True)
-    json.dump(params, open('task2_params.json', 'w'), indent=2, default=float)
+    json.dump(params, open(RESULTS / 'task2_params.json', 'w'), indent=2, default=float)
 
 # ------------------------------------------------------------------ fit
 def fit(nboot=200, seed=0):
-    params = json.load(open('task2_params.json'))
+    params = json.load(open(RESULTS / 'task2_params.json'))
     rng = np.random.default_rng(seed)
     res, summary = {}, []
     for L in LS:
@@ -125,8 +126,8 @@ def fit(nboot=200, seed=0):
                                 Tc=Tc, dTc=dTc, width=width))
             print(f'L={L:2d} linear auf {name:3s}: acc {(pred == y_te).mean():.3f} T_KT {Tc:.3f}±{dTc:.3f}', flush=True)
     res['Ts'] = Ts
-    np.savez_compressed('task2_results.npz', **res)
-    json.dump(summary, open('task2_summary.json', 'w'), indent=2, default=float)
+    np.savez_compressed(RESULTS / 'task2_results.npz', **res)
+    json.dump(summary, open(RESULTS / 'task2_summary.json', 'w'), indent=2, default=float)
 
 # ------------------------------------------------------------------ plot
 def within_T_corr(f, x, T, Ts):
@@ -137,8 +138,8 @@ def within_T_corr(f, x, T, Ts):
     return np.array(out)
 
 def plot():
-    r = np.load('task2_results.npz')
-    summary = json.load(open('task2_summary.json'))
+    r = np.load(RESULTS / 'task2_results.npz')
+    summary = json.load(open(RESULTS / 'task2_summary.json'))
     S = {(s['L'], s['input'], s['kernel']): s for s in summary}
     Ts = r['Ts']
     colors = {16: 'C0', 32: 'C1', 64: 'C2'}
@@ -165,7 +166,7 @@ def plot():
     for a in (ax[0], ax[2]):
         a.axhline(0.5, color='gray', lw=0.8); a.axvline(T_KT, color='k', ls='--', lw=0.8)
         a.set_xlabel('T'); a.set_ylabel('Anteil "hohe T"'); a.legend(fontsize=7)
-    fig.tight_layout(); fig.savefig('task2_linear_fails.png', dpi=130); plt.close(fig)
+    fig.tight_layout(); fig.savefig(FIGS / 'task2_linear_fails.png', dpi=130); plt.close(fig)
 
     # 2) Entscheidungsfunktion gegen m, E, Vortex-Dichte
     for L in LS:
@@ -190,7 +191,7 @@ def plot():
             a.set_title(f'{inp}, {k} (acc {s["acc_test"]:.2f}): Korrelation bei festem T')
             a.legend(fontsize=8)
         fig.suptitle(f'L = {L}', fontsize=14)
-        fig.tight_layout(); fig.savefig(f'task2_decision_vs_obs_L{L}.png', dpi=110); plt.close(fig)
+        fig.tight_layout(); fig.savefig(FIGS / f'task2_decision_vs_obs_L{L}.png', dpi=110); plt.close(fig)
 
     # 3) T_KT und Genauigkeit gegen L
     fig, ax = plt.subplots(1, 2, figsize=(13, 4.6))
@@ -221,8 +222,8 @@ def plot():
     ax[1].axhline(0.5, color='gray', lw=0.8)
     ax[1].set_xscale('log', base=2); ax[1].set_xticks(LS, LS)
     ax[1].set_xlabel('L'); ax[1].set_ylabel('Test-Genauigkeit'); ax[1].legend(fontsize=8)
-    fig.tight_layout(); fig.savefig('task2_TKT_vs_L.png', dpi=130); plt.close(fig)
-    print('Abbildungen: task2_linear_fails.png, task2_decision_vs_obs_L{16,32,64}.png, task2_TKT_vs_L.png')
+    fig.tight_layout(); fig.savefig(FIGS / 'task2_TKT_vs_L.png', dpi=130); plt.close(fig)
+    print('Abbildungen in figures/: task2_linear_fails.png, task2_decision_vs_obs_L{16,32,64}.png, task2_TKT_vs_L.png')
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()

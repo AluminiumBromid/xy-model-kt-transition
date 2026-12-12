@@ -1,7 +1,8 @@
 """Abbildungen für die Präsentation (Task 4), englisch beschriftet, aus den gespeicherten Ergebnissen.
 
-  python slide_figures.py  -> slides/figs/*.png
-Braucht xy_L*_{train,test}.npz, task2_results.npz, task2_summary.json, task3_results.npz, task3_summary.json.
+  python src/slide_figures.py  -> figures/slides/*.png
+Braucht data/xy_L*_{train,test}.npz, results/task2_results.npz, results/task2_summary.json,
+results/task3_results.npz, results/task3_summary.json.
 """
 import numpy as np
 import matplotlib.pyplot as plt
@@ -10,9 +11,9 @@ import os
 from code3 import vorticity
 from svm_task2 import load
 from task2_analysis import observables, within_T_corr, T_KT
+from paths import RESULTS, SLIDE_FIGS
 
-OUT = 'slides/figs'
-os.makedirs(OUT, exist_ok=True)
+OUT = SLIDE_FIGS
 BG = '#FFFFFF'
 INK = '#14213D'
 SOFT = '#4A5568'
@@ -32,14 +33,14 @@ def tkt_line(ax):
 
 def save(fig, name):
     fig.tight_layout()
-    fig.savefig(f'{OUT}/{name}.png', dpi=150)
+    fig.savefig(OUT / f'{name}.png', dpi=150)
     plt.close(fig)
-    print(f'{OUT}/{name}.png')
+    print(f'figures/slides/{name}.png')
 
-r2 = np.load('task2_results.npz')
-r3 = np.load('task3_results.npz')
-s2 = {(s['L'], s['input'], s['kernel']): s for s in json.load(open('task2_summary.json'))}
-s3 = json.load(open('task3_summary.json'))
+r2 = np.load(RESULTS / 'task2_results.npz')
+r3 = np.load(RESULTS / 'task3_results.npz')
+s2 = {(s['L'], s['input'], s['kernel']): s for s in json.load(open(RESULTS / 'task2_summary.json'))}
+s3 = json.load(open(RESULTS / 'task3_summary.json'))
 Ts = r2['Ts']
 
 def nn_agg(L, inp, m, key):

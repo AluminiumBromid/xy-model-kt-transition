@@ -6,6 +6,7 @@ from scipy.optimize import curve_fit
 import argparse
 import time
 from code3 import vorticity, energy
+from paths import DATA, FIGS
 
 KERNELS = {
     'linear': dict(kernel='linear'),
@@ -14,7 +15,7 @@ KERNELS = {
 }
 
 def load(L, name):
-    d = np.load(f'xy_L{L}_{name}.npz')
+    d = np.load(DATA / f'xy_L{L}_{name}.npz')
     return d['theta'], d['T'], d['y'], d['chain'], d['Ts'], float(d['T_KT'])
 
 def sigmoid(T, Tc, w):
@@ -106,7 +107,7 @@ def main():
         ax.set_title(f'L = {L}, Input: {args.input}')
         ax.legend(fontsize=8)
     fig.tight_layout()
-    out = f'svm_{args.input}_L{"-".join(map(str, args.L))}.png'
+    out = FIGS / f'svm_{args.input}_L{"-".join(map(str, args.L))}.png'
     fig.savefig(out, dpi=130)
     print(f'\nPlot: {out}')
 

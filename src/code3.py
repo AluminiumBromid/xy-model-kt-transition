@@ -5,6 +5,7 @@ import seaborn as sns
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import time
 import sys
+from paths import DATA
 
 def plot_config(theta, ax=None, title=None):
     if ax is None:
@@ -148,12 +149,12 @@ if __name__ == '__main__':
             t0 = time.time()
             results = run_parallel(Ls, Ts_chain, n_equil, n_meas, n_skip, n_chunks, save_snaps=True)
             for L in Ls:
-                path = f'xy_L{L}_{name}.npz'
+                path = DATA / f'xy_L{L}_{name}.npz'
                 save_dataset(path, results[L], Ts_chain, T_KT, rng=rot_rng,
                              L=L, n_equil=n_equil, n_skip=n_skip, R=R)
                 snaps = results[L][6]
                 m_snap = np.abs(np.exp(1j*snaps).mean(axis=(-2, -1)))
-                print(f'{path}: theta {snaps.shape[0]*snaps.shape[1]}×{L}×{L} '
+                print(f'{path.name}: theta {snaps.shape[0]*snaps.shape[1]}×{L}×{L} '
                       f'({len(Ts)} T × {R} Ketten × {n_meas}), '
                       f'high-T Anteil {np.mean(Ts > T_KT):.2f}, '
                       f'max|m_snap - m| = {np.abs(m_snap - results[L][4]).max():.1e}')

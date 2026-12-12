@@ -1,7 +1,7 @@
 """Task 3: neuronale Netze (PyTorch) auf denselben Daten wie die SVM.
 
-  python task3_nn.py train [--L 16 32 64] [--seeds 3]  -> task3_results.npz, task3_summary.json
-  python task3_nn.py plot                               -> task3_*.png (Vergleich mit task2_results.npz)
+  python src/task3_nn.py train [--L 16 32 64] [--seeds 3]  -> results/task3_results.npz, results/task3_summary.json
+  python src/task3_nn.py plot                               -> figures/task3_*.png (Vergleich mit results/task2_results.npz)
 
 Modelle: fc  = voll verbunden (Flatten -> 64 -> 1)
          cnn = 2 Faltungsschichten mit periodischem Rand, globales Mittel, kleiner Kopf
@@ -18,6 +18,7 @@ import time
 from code3 import vorticity
 from svm_task2 import load, fit_Tc, bootstrap_Tc, crossings
 from task2_analysis import observables, within_T_corr, T_KT
+from paths import RESULTS, FIGS
 
 LS = [16, 32, 64]
 INPUTS = ['spins', 'w']
@@ -132,15 +133,15 @@ def train(Ls, n_seeds, nboot=200):
                     print(f"L={L:2d} {inp:5s} {mname:3s} seed {seed}: acc {s['acc_test']:.3f} (train {acc_tr:.3f}) "
                           f"T_KT {Tc:.3f}±{dTc:.3f} | {epochs} Epochen, {t_train:.1f} s, {s['n_params']} Parameter",
                           flush=True)
-    np.savez_compressed('task3_results.npz', **res)
-    json.dump(summary, open('task3_summary.json', 'w'), indent=2, default=float)
+    np.savez_compressed(RESULTS / 'task3_results.npz', **res)
+    json.dump(summary, open(RESULTS / 'task3_summary.json', 'w'), indent=2, default=float)
 
 # ------------------------------------------------------------------ plot
 def plot():
-    r = np.load('task3_results.npz')
-    r2 = np.load('task2_results.npz')
-    summ = json.load(open('task3_summary.json'))
-    svm = {(s['L'], s['input'], s['kernel']): s for s in json.load(open('task2_summary.json'))}
+    r = np.load(RESULTS / 'task3_results.npz')
+    r2 = np.load(RESULTS / 'task2_results.npz')
+    summ = json.load(open(RESULTS / 'task3_summary.json'))
+    svm = {(s['L'], s['input'], s['kernel']): s for s in json.load(open(RESULTS / 'task2_summary.json'))}
     Ts = r['Ts']
     Ls = sorted({s['L'] for s in summ})
     n_seeds = max(s['seed'] for s in summ) + 1
@@ -178,7 +179,7 @@ def plot():
             a.axhline(0.5, color='gray', lw=0.8); a.axvline(T_KT, color='k', ls='--', lw=0.8)
             a.set_title(f'L = {L}, Input: {inp}'); a.set_xlabel('T'); a.set_ylabel('Anteil "hohe T"')
             a.legend(fontsize=8)
-    fig.tight_layout(); fig.savefig('task3_frac_vs_T.png', dpi=120); plt.close(fig)
+    fig.tight_layout(); fig.savefig(FIGS / 'task3_frac_vs_T.png', dpi=120); plt.close(fig)
 
     # 2) Was lernt das Netz? Netzausgabe gegen m, E, Vortex-Dichte (Seed 0)
     for L in Ls:
@@ -201,7 +202,7 @@ def plot():
             a.set_ylim(-1.05, 1.05); a.set_xlabel('T'); a.set_ylabel('Spearman bei festem T')
             a.set_title(f'{inp}, {m.upper()}: Korrelation bei festem T'); a.legend(fontsize=8)
         fig.suptitle(f'L = {L} (Seed 0)', fontsize=14)
-        fig.tight_layout(); fig.savefig(f'task3_decision_vs_obs_L{L}.png', dpi=110); plt.close(fig)
+        fig.tight_layout(); fig.savefig(FIGS / f'task3_decision_vs_obs_L{L}.png', dpi=110); plt.close(fig)
 
     # 3) Vergleich mit SVM: T_KT, Genauigkeit, Trainingsaufwand gegen L
     fig, ax = plt.subplots(1, 3, figsize=(19, 4.8))
@@ -229,8 +230,8 @@ def plot():
     for a in ax:
         a.set_xscale('log', base=2); a.set_xticks(Ls, Ls); a.set_xlabel('L'); a.legend(fontsize=7)
     fig.suptitle(f'NN ({n_seeds} Seeds) vs. SVM', fontsize=13)
-    fig.tight_layout(); fig.savefig('task3_compare_svm.png', dpi=130); plt.close(fig)
-    print('Abbildungen: task3_frac_vs_T.png, task3_decision_vs_obs_L*.png, task3_compare_svm.png')
+    fig.tight_layout(); fig.savefig(FIGS / 'task3_compare_svm.png', dpi=130); plt.close(fig)
+    print('Abbildungen in figures/: task3_frac_vs_T.png, task3_decision_vs_obs_L*.png, task3_compare_svm.png')
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()

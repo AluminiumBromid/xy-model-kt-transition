@@ -1,9 +1,10 @@
-# generated data (regenerate with `python code3.py dataset`)
-*.npz
+# generierte Daten (neu erzeugen mit `python src/code3.py dataset`)
+data/
 
-# run outputs
-*_log.txt
-*.png
+# Rohergebnisse und Abbildungen (neu erzeugen mit den Skripten in src/)
+results/*.npz
+figures/
+logs/
 
 # Python / Jupyter
 __pycache__/
