@@ -33,8 +33,10 @@ def s(x):
     return x - 2*np.pi*np.round(x/(2*np.pi))
 
 def vorticity(theta):
-    plaquette = [theta, np.roll(theta, -1, axis=-1), np.roll(theta, (-1,-1), axis=(-2,-1)),
-                 np.roll(theta, -1, axis=-2), theta]
+    # TL -> BL -> BR -> TR: gegen den Uhrzeigersinn auf dem Bildschirm (Zeile 0 oben, wie imshow),
+    # damit w = +1 ein Vortex im Sinne des PDFs ist
+    plaquette = [theta, np.roll(theta, -1, axis=-2), np.roll(theta, (-1,-1), axis=(-2,-1)),
+                 np.roll(theta, -1, axis=-1), theta]
     return sum(s(np.diff(plaquette, axis=0)))
 
 def mean_magnetization(z):

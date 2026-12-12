@@ -1,0 +1,12 @@
+{
+  "spins": {
+    "linear": {"C": 1.0},
+    "poly2": {"C": 1, "gamma_fac": 1.0, "cv_acc": 0.9531791183626735, "coef0": 0, "cv_acc_default": 0.9531791183626735},
+    "rbf": {"C": 1, "gamma_fac": 3.0, "cv_acc": 0.95975740661228, "cv_acc_default": 0.9475686990124516}
+  },
+  "w": {
+    "linear": {"C": 1.0},
+    "poly2": {"C": 10, "gamma_fac": 10.0, "cv_acc": 0.8838861456991557, "coef0": 0, "cv_acc_default": 0.7634195649062544},
+    "rbf": {"C": 0.1, "gamma_fac": 3.0, "cv_acc": 0.9682875339916989, "cv_acc_default": 0.9660959639330184}
+  }
+}
