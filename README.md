@@ -1,8 +1,9 @@
 # Hunting vortices: machine learning and the 2D XY model
 
 This repository contains the code for Project 2 of the ML Primer.
-The code simulates the 2D XY model with the Metropolis algorithm.
-It then uses SVMs and neural networks to find the Kosterlitz–Thouless temperature T_KT ≈ 0.893.
+The code simulates the 2D XY model with the Metropolis algorithm [1].
+It then uses SVMs and neural networks to find the Kosterlitz–Thouless temperature T_KT ≈ 0.893 [2, 3].
+Task 3 compares the neural networks with the results of Beach et al. [4].
 
 ## Requirements
 
@@ -104,3 +105,19 @@ python src/task3_nn.py plot
 ```
 
 The simulation uses random numbers without a fixed seed. Thus a new dataset gives results that are a little different.
+
+## References
+
+1. N. Metropolis, A. W. Rosenbluth, M. N. Rosenbluth, A. H. Teller and E. Teller,
+   "Equation of state calculations by fast computing machines", J. Chem. Phys. **21**, 1087 (1953).
+   https://doi.org/10.1063/1.1699114
+2. J. M. Kosterlitz and D. J. Thouless, "Ordering, metastability and phase transitions in two-dimensional systems",
+   J. Phys. C: Solid State Phys. **6**, 1181 (1973). https://doi.org/10.1088/0022-3719/6/7/010
+3. M. Hasenbusch, "The two-dimensional XY model at the transition temperature: a high-precision Monte Carlo study",
+   J. Phys. A: Math. Gen. **38**, 5869 (2005). https://arxiv.org/abs/cond-mat/0502556 (source of T_KT = 1/1.1199 = 0.8929)
+4. M. J. S. Beach, A. Golubeva and R. G. Melko, "Machine learning vortices at the Kosterlitz–Thouless transition",
+   Phys. Rev. B **97**, 045207 (2018). https://doi.org/10.1103/PhysRevB.97.045207
+
+## License
+
+MIT. Refer to the file `LICENSE`.

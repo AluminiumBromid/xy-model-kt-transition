@@ -6,7 +6,6 @@ results/*.npz
 figures/
 logs/
 
-# Python / Jupyter
+# Python
 __pycache__/
 *.pyc
-.ipynb_checkpoints/

@@ -22,25 +22,32 @@ def plot_config(theta, ax, title):
     ax.set_title(f'{title}   ({(w == 1).sum()} vortices, {(w == -1).sum()} antivortices)')
     ax.axis('off')
 
+
 def energy(z):
     z_nb = [np.roll(z, -1, axis=-1), np.roll(z, -1, axis=-2)]
     return np.sum(-np.real(np.conj(sum(z_nb)) * z), axis=(-2, -1))
 
-def s(x):
+
+def wrap_angle(x):
+    """Winkel in das Intervall [-π, π] abbilden."""
     return x - 2*np.pi*np.round(x/(2*np.pi))
+
 
 def vorticity(theta):
     # Plakette gegen den Uhrzeigersinn (Zeile 0 oben, wie imshow), damit w = +1 ein Vortex ist
-    plaquette = [theta, np.roll(theta, -1, axis=-2), np.roll(theta, (-1,-1), axis=(-2,-1)),
+    plaquette = [theta, np.roll(theta, -1, axis=-2), np.roll(theta, (-1, -1), axis=(-2, -1)),
                  np.roll(theta, -1, axis=-1), theta]
-    return sum(s(np.diff(plaquette, axis=0)))
+    return sum(wrap_angle(np.diff(plaquette, axis=0)))
+
 
 def mean_magnetization(z):
     return np.abs(z.mean(axis=(-2, -1)))
 
+
 def energy_change(z, z_prop, mask):
     z_nb = [np.roll(z, 1, axis=-1), np.roll(z, -1, axis=-1), np.roll(z, 1, axis=-2), np.roll(z, -1, axis=-2)]
     return -np.real(np.conj(sum(z_nb)[..., mask]) * (z_prop - z[..., mask]))
+
 
 def half_sweep(z, beta, delta, mask, n, rng):
     size = z.shape[:-2] + (n,)
@@ -53,21 +60,24 @@ def half_sweep(z, beta, delta, mask, n, rng):
     z[..., mask] = np.where(accept, z_prop, z[..., mask])
     return z, accept, np.where(accept, deltaE, 0).sum(axis=-1)
 
+
 def sweep(arr, beta, delta, mask, n, rng):
     accept = np.zeros(arr.shape)
     deltaE = 0
     for m in (mask, ~mask):
         arr, accept[..., m], dE = half_sweep(arr, beta, delta, m, n, rng)
-        deltaE = deltaE + dE
+        deltaE += dE
     return arr, accept.mean(axis=(-2, -1)), deltaE
+
 
 def vortex_density(theta):
     w = np.rint(vorticity(theta) / (2*np.pi))
     return np.mean(w != 0, axis=(-2, -1))
 
+
 def simulate(L, Ts, n_equil, n_meas, n_skip, rng, save_snaps=False):
-    shape = (L,L)
-    mask = np.fromfunction(lambda i,j: (i+j)%2 == 0, shape)
+    shape = (L, L)
+    mask = np.fromfunction(lambda i, j: (i + j) % 2 == 0, shape)
     n = np.count_nonzero(mask)
     nT = len(Ts)
     theta0 = rng.uniform(0, 2*np.pi, nT)
@@ -81,7 +91,7 @@ def simulate(L, Ts, n_equil, n_meas, n_skip, rng, save_snaps=False):
         if t < n_equil:
             # Δ nur während der Equilibrierung anpassen, sonst gilt detailed balance nicht
             delta = np.minimum(np.pi, delta * np.exp(rate - 0.5))
-        E_t.append(E_t[-1]+deltaE)
+        E_t.append(E_t[-1] + deltaE)
         if t >= n_equil and (t - n_equil + 1) % n_skip == 0:
             E.append(E_t[-1] / (L*L))
             m.append(mean_magnetization(arr))
@@ -91,13 +101,16 @@ def simulate(L, Ts, n_equil, n_meas, n_skip, rng, save_snaps=False):
     snaps = np.asarray(snaps) if save_snaps else np.empty((0, nT, L, L), np.float32)
     return arr, delta, np.asarray(E_t) / (L*L), np.asarray(E), np.asarray(m), np.asarray(rho), snaps
 
+
 def run_job(L, Ts, seed, n_equil, n_meas, n_skip, save_snaps=False):
     return simulate(L, Ts, n_equil, n_meas, n_skip, np.random.default_rng(seed), save_snaps)
+
 
 def join_chunks(parts):
     # Temperatur-Achse von (arr, delta, E_t, E, m, rho, snaps)
     T_axis = (0, 0, -1, -1, -1, -1, 1)
     return tuple(np.concatenate(x, axis=a) for a, x in zip(T_axis, zip(*parts)))
+
 
 def run_parallel(Ls, Ts, n_equil, n_meas, n_skip, n_chunks, save_snaps=False):
     chunks = np.array_split(Ts, n_chunks)
@@ -114,6 +127,7 @@ def run_parallel(Ls, Ts, n_equil, n_meas, n_skip, n_chunks, save_snaps=False):
             print(f'[{i}/{len(jobs)}] L={L}, chunk {k} fertig ({time.time()-t0:.1f} s)', flush=True)
     return {L: join_chunks(parts[L]) for L in Ls}
 
+
 def save_dataset(path, results_L, Ts_chain, T_KT, rng=None, **params):
     # globale Drehung θ -> θ + φ (exakte Symmetrie): die Richtung einer Kette soll kein Merkmal sein
     snaps = results_L[6]
@@ -127,6 +141,7 @@ def save_dataset(path, results_L, Ts_chain, T_KT, rng=None, **params):
     y = (T > T_KT).astype(np.int8)
     np.savez_compressed(path, theta=theta, T=T, y=y, chain=chain, Ts=np.unique(Ts_chain), T_KT=T_KT,
                         delta=results_L[1], rotated=rng is not None, **params)
+
 
 if __name__ == '__main__':
     T_KT = 0.893

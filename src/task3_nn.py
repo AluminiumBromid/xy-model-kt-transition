@@ -42,7 +42,7 @@ def train(model, x, y, rotate):
     optimizer = torch.optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-4)
     loss_fn = nn.BCEWithLogitsLoss()
     model.train()
-    for epoch in range(EPOCHS):
+    for _ in range(EPOCHS):
         for batch in torch.randperm(len(x), device=DEVICE).split(BATCH_SIZE):
             x_batch = rotate_spins(x[batch]) if rotate else x[batch]
             optimizer.zero_grad()
@@ -111,7 +111,7 @@ def plot():
             shift = 1 + 0.03*(i - 1.5)   # Punkte leicht versetzt, damit sich die Fehlerbalken nicht verdecken
             ax.errorbar(np.array(LS) * shift, [s['TKT'] for s in rows], yerr=[s['dTKT'] for s in rows],
                         marker='o', ms=7, capsize=3, label=label)
-        ax.axhline(T_KT, color='black', ls='--', label='T_KT = 0.893')
+        ax.axhline(T_KT, color='black', ls='--', label=f'T_KT = {T_KT}')
         ax.set_xscale('log', base=2)
         ax.set_xticks(LS, LS)
         ax.set_xlabel('L')

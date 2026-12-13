@@ -31,6 +31,7 @@ def features(theta, inp):
 
 ROT_PHI = np.linspace(0, 2*np.pi, 73)
 ROT_T = (0.3, 0.6, 0.9, 1.2, 1.5)
+ROT_KERNELS = ('linear', 'rbf')
 
 
 def rotation_test(svm, theta, T):
@@ -55,7 +56,7 @@ def fit():
                 results[f'{L}_{inp}_{kernel}_f'] = svm.decision_function(X_te)
                 results[f'{L}_{inp}_{kernel}_frac'] = frac
                 report(summary[-1])
-                if (L, inp) == (32, 'spins'):
+                if (L, inp) == (32, 'spins') and kernel in ROT_KERNELS:
                     results[f'rot_{kernel}'] = rotation_test(svm, th_te, T_te)
                     results[f'rot_{kernel}_b'] = svm.intercept_
 
@@ -94,7 +95,7 @@ def plot():
     fig.savefig(FIGS / 'task2_kernels_L64.png')
 
     fig, axes = plt.subplots(1, 3, figsize=(19, 5.2))
-    for ax, kernel in zip(axes, ['linear', 'rbf']):
+    for ax, kernel in zip(axes, ROT_KERNELS):
         for T, f in zip(ROT_T, r[f'rot_{kernel}']):
             ax.plot(ROT_PHI, f, label=f'T = {T}')
         bottom, top = ax.get_ylim()

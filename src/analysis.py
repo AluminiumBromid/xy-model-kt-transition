@@ -50,7 +50,7 @@ def fit_TKT(Ts, frac):
 def estimate_TKT(Ts, frac, n_boot=200, seed=0):
     """T_KT und sein Fehler (Bootstrap: Ketten pro Temperatur mit Zurücklegen neu ziehen)."""
     rng = np.random.default_rng(seed)
-    n_T, n_chains = frac.shape
+    n_chains = frac.shape[1]
     boot = [fit_TKT(Ts, np.take_along_axis(frac, rng.integers(0, n_chains, frac.shape), axis=1).mean(axis=1))
             for _ in range(n_boot)]
     return fit_TKT(Ts, frac.mean(axis=1)), np.nanstd(boot)
