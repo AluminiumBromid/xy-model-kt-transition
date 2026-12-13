@@ -2,10 +2,10 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / 'data'              # xy_L*_{train,test}.npz (python src/code3.py dataset)
-RESULTS = ROOT / 'results'        # Parameter, Zusammenfassungen (.json), Rohergebnisse (.npz)
-FIGS = ROOT / 'figures'           # Abbildungen der Analyse-Skripte
-SLIDE_FIGS = FIGS / 'slides'      # Abbildungen für die Präsentation
+DATA = ROOT / 'data'
+RESULTS = ROOT / 'results'
+FIGS = ROOT / 'figures'
+STYLE = Path(__file__).parent / 'figures.mplstyle'
 
-for d in (DATA, RESULTS, FIGS, SLIDE_FIGS):
-    d.mkdir(parents=True, exist_ok=True)
+for d in (DATA, RESULTS, FIGS):
+    d.mkdir(exist_ok=True)

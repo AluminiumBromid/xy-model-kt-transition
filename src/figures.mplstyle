@@ -1,0 +1,14 @@
+# Stil aller Abbildungen (Hintergrund wie die Folien)
+figure.facecolor: FAFAF7
+axes.facecolor: FAFAF7
+savefig.facecolor: FAFAF7
+savefig.dpi: 150
+figure.autolayout: True
+font.size: 14
+legend.fontsize: 12
+legend.frameon: False
+axes.spines.top: False
+axes.spines.right: False
+axes.prop_cycle: cycler('color', ['2E6FAB', 'D9662B', '2A9D8F', '7A8591', '8E5EA2'])
+lines.linewidth: 1.8
+lines.markersize: 4

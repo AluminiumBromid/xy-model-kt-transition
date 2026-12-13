@@ -1,30 +1,26 @@
-import numpy as np
-import random as rand
-import matplotlib.pyplot as plt
-import seaborn as sns
-from concurrent.futures import ProcessPoolExecutor, as_completed
-import time
-import sys
-from paths import DATA
+"""Task 1: Metropolis-Simulation des XY-Modells.
 
-def plot_config(theta, ax=None, title=None):
-    if ax is None:
-        fig, ax = plt.subplots(figsize=(6, 6))
-    L = theta.shape[0]
-    im = ax.imshow(theta % (2*np.pi), cmap='twilight', vmin=0, vmax=2*np.pi, interpolation='nearest')
-    w = np.rint(vorticity(theta) / (2*np.pi)).astype(int)
-    for sign, color, name in [(+1, 'lime', 'w = +1'), (-1, 'gold', 'w = -1')]:
+  python src/code3.py           -> figures/task1_*.png (Simulation für L = 16, 32, 64)
+  python src/code3.py dataset   -> data/xy_L*_{train,test}.npz (Datensatz für Task 2 und 3)
+"""
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+from paths import DATA, FIGS, STYLE
+
+
+def plot_config(theta, ax, title):
+    w = np.rint(vorticity(theta) / (2*np.pi))
+    ax.imshow(theta % (2*np.pi), cmap='twilight', vmin=0, vmax=2*np.pi, interpolation='nearest')
+    for sign, color in [(+1, '#3BD16F'), (-1, '#F2C230')]:
         i, j = np.nonzero(w == sign)
-        ax.scatter(j + 0.5, i + 0.5, s=25, c=color, edgecolors='black', linewidths=0.5, label=f'{name} ({len(i)})')
-    ax.set_xlim(-0.5, L - 0.5)
-    ax.set_ylim(L - 0.5, -0.5)
-    cbar = plt.colorbar(im, ax=ax, fraction=0.046, pad=0.04, ticks=[0, np.pi, 2*np.pi])
-    cbar.ax.set_yticklabels(['0', 'π', '2π'])
-    cbar.set_label('θ')
-    ax.legend(loc='upper right', fontsize=8)
-    if title:
-        ax.set_title(title)
-    return ax
+        ax.scatter(j + 0.5, i + 0.5, s=60, c=color, edgecolors='black', linewidths=0.8)
+    ax.set_title(f'{title}   ({(w == 1).sum()} vortices, {(w == -1).sum()} antivortices)')
+    ax.axis('off')
 
 def energy(z):
     z_nb = [np.roll(z, -1, axis=-1), np.roll(z, -1, axis=-2)]
@@ -34,8 +30,7 @@ def s(x):
     return x - 2*np.pi*np.round(x/(2*np.pi))
 
 def vorticity(theta):
-    # TL -> BL -> BR -> TR: gegen den Uhrzeigersinn auf dem Bildschirm (Zeile 0 oben, wie imshow),
-    # damit w = +1 ein Vortex im Sinne des PDFs ist
+    # Plakette gegen den Uhrzeigersinn (Zeile 0 oben, wie imshow), damit w = +1 ein Vortex ist
     plaquette = [theta, np.roll(theta, -1, axis=-2), np.roll(theta, (-1,-1), axis=(-2,-1)),
                  np.roll(theta, -1, axis=-1), theta]
     return sum(s(np.diff(plaquette, axis=0)))
@@ -84,7 +79,7 @@ def simulate(L, Ts, n_equil, n_meas, n_skip, rng, save_snaps=False):
     for t in range(n_equil + n_meas*n_skip):
         arr, rate, deltaE = sweep(arr, 1/Ts, delta, mask, n, rng)
         if t < n_equil:
-            # Δ nur während Burn-in anpassen, danach fix (detailed balance)
+            # Δ nur während der Equilibrierung anpassen, sonst gilt detailed balance nicht
             delta = np.minimum(np.pi, delta * np.exp(rate - 0.5))
         E_t.append(E_t[-1]+deltaE)
         if t >= n_equil and (t - n_equil + 1) % n_skip == 0:
@@ -100,7 +95,7 @@ def run_job(L, Ts, seed, n_equil, n_meas, n_skip, save_snaps=False):
     return simulate(L, Ts, n_equil, n_meas, n_skip, np.random.default_rng(seed), save_snaps)
 
 def join_chunks(parts):
-    # arr, delta: Achse 0 | E_t, E, m, rho: Achse -1 | snaps: Achse 1
+    # Temperatur-Achse von (arr, delta, E_t, E, m, rho, snaps)
     T_axis = (0, 0, -1, -1, -1, -1, 1)
     return tuple(np.concatenate(x, axis=a) for a, x in zip(T_axis, zip(*parts)))
 
@@ -120,9 +115,7 @@ def run_parallel(Ls, Ts, n_equil, n_meas, n_skip, n_chunks, save_snaps=False):
     return {L: join_chunks(parts[L]) for L in Ls}
 
 def save_dataset(path, results_L, Ts_chain, T_KT, rng=None, **params):
-    # Ts_chain: Temperatur jeder Kette (np.repeat(Ts, R) -> R unabhängige Ketten pro T)
-    # rng gegeben: jeder Snapshot wird global um ein zufälliges φ gedreht (θ -> θ + φ, exakte Symmetrie),
-    # damit die Orientierung einer Kette kein Merkmal für den Klassifikator ist
+    # globale Drehung θ -> θ + φ (exakte Symmetrie): die Richtung einer Kette soll kein Merkmal sein
     snaps = results_L[6]
     n_meas, nT = snaps.shape[:2]
     theta = snaps.reshape(n_meas*nT, *snaps.shape[2:])
@@ -161,39 +154,42 @@ if __name__ == '__main__':
             print(f'{name}: {time.time()-t0:.1f} s')
         sys.exit()
 
-    Ls = [32, 64, 128]
+    Ls = [16, 32, 64]
     Ts = np.linspace(0.3, 1.5, 25)
-    n_equil, n_meas, n_skip, n_chunks = 1000, 200, 10, 4
-    results = run_parallel(Ls, Ts, n_equil, n_meas, n_skip, n_chunks)
+    R = 10                              # unabhängige Ketten pro Temperatur
+    n_equil, n_meas, n_skip, n_chunks = 1000, 100, 10, 10
+    results = run_parallel(Ls, np.repeat(Ts, R), n_equil, n_meas, n_skip, n_chunks)
 
-    # (1) Energie gegen Sweeps (größtes L)
+    plt.style.use(STYLE)
+
     L = Ls[-1]
-    fig, ax = plt.subplots(figsize=(7, 4))
+    fig, ax = plt.subplots(figsize=(9, 5))
     E_t = results[L][2]
     for k in range(0, len(Ts), 4):
-        ax.plot(E_t[:, k], lw=0.8, label=f'T = {Ts[k]:.2f}')
-    ax.axvline(n_equil, color='k', ls='--', lw=0.8)
-    ax.set_xlabel('Sweep'); ax.set_ylabel('E / L²'); ax.set_title(f'Equilibrierung, L = {L}')
-    ax.legend(fontsize=7)
-    fig.tight_layout()
+        ax.plot(E_t[:, k*R], lw=1, color=plt.cm.viridis(k / len(Ts)), label=f'T = {Ts[k]:.2f}')
+    ax.axvline(n_equil, color='black', ls='--')
+    ax.set_xlabel('sweep')
+    ax.set_ylabel('energy per spin  E / L²')
+    ax.set_title(f'equilibration, L = {L}')
+    ax.legend(loc='center left', bbox_to_anchor=(1, 0.5))
+    fig.savefig(FIGS / 'task1_equilibration.png')
 
-    # (2) Observablen gegen T
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4))
-    labels = ['⟨E⟩ / L²', '⟨m⟩', 'Vortex-Dichte']
+    fig, axes = plt.subplots(1, 3, figsize=(16, 5))
     for L in Ls:
         for ax, obs in zip(axes, results[L][3:6]):
-            ax.errorbar(Ts, obs.mean(axis=0), yerr=obs.std(axis=0)/np.sqrt(n_meas),
-                        marker='o', ms=3, capsize=2, label=f'L = {L}')
-    for ax, lab in zip(axes, labels):
-        ax.axvline(T_KT, color='k', ls='--', lw=0.8)
-        ax.set_xlabel('T'); ax.set_ylabel(lab); ax.legend()
-    fig.tight_layout()
+            chain_means = obs.mean(axis=0).reshape(len(Ts), R)
+            ax.errorbar(Ts, chain_means.mean(axis=1), yerr=chain_means.std(axis=1) / np.sqrt(R), marker='o',
+                        capsize=2, label=f'L = {L}')
+    for ax, label in zip(axes, ['energy per spin  E / L²', 'magnetization  |m|', 'vortex density']):
+        ax.axvline(T_KT, color='black', ls='--')
+        ax.set_xlabel('T')
+        ax.set_ylabel(label)
+    axes[1].legend()
+    fig.savefig(FIGS / 'task1_observables.png')
 
-    # (3) Snapshots
-    L = Ls[0]
-    fig, axes = plt.subplots(1, 3, figsize=(18, 6))
+    L = 32
+    fig, axes = plt.subplots(1, 3, figsize=(15, 5.4))
     for ax, T in zip(axes, [0.6, T_KT, 1.3]):
         k = np.argmin(np.abs(Ts - T))
-        plot_config(np.angle(results[L][0][k]), ax=ax, title=f'L = {L}, T = {Ts[k]:.2f}')
-    fig.tight_layout()
-    plt.show()
+        plot_config(np.angle(results[L][0][k*R]), ax, f'T = {Ts[k]:.2f}')
+    fig.savefig(FIGS / 'task1_snapshots.png')
