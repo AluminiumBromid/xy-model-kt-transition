@@ -1,4 +1,4 @@
-# Stil aller Abbildungen (Hintergrund wie die Folien)
+# Style of all figures (background as on the slides)
 figure.facecolor: FAFAF7
 axes.facecolor: FAFAF7
 savefig.facecolor: FAFAF7

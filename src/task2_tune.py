@@ -1,8 +1,9 @@
-"""Task 2: C und gamma der SVM per Kreuzvalidierung bei L = 32 wählen (Ergebnis steht in task2_svm.PARAMS).
+"""Task 2: choose C and gamma of the SVMs by cross-validation at L = 32 (the result is in task2_svm.PARAMS).
 
   python src/task2_tune.py
 
-Die Folds trennen ganze Ketten (GroupKFold), weil Snapshots derselben Kette korreliert sind.
+The folds keep whole chains together (GroupKFold), because snapshots of the same chain are correlated.
+GRID gives, for each kernel, the values of C and the values of gamma as a multiple of gamma='scale'.
 """
 from sklearn.model_selection import GridSearchCV, GroupKFold
 from sklearn.svm import SVC
@@ -10,7 +11,7 @@ from sklearn.svm import SVC
 from analysis import INPUTS, load
 from task2_svm import features
 
-GRID = {   # Kern: (Werte für C, Werte für gamma als Vielfaches von gamma='scale')
+GRID = {
     'poly': ([0.1, 1, 10, 100], [0.1, 1, 10]),
     'rbf': ([0.1, 1, 10, 100], [0.1, 0.3, 1, 3]),
 }

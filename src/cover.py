@@ -1,4 +1,4 @@
-"""Task 4: Titelbild der Präsentation, eine L = 64 Konfiguration bei T = 1.02, auf 16:9 zugeschnitten.
+"""Task 4: title image of the presentation, one L = 64 configuration at T = 1.02, cut to 16:9.
 
   python src/cover.py   -> figures/cover.png
 """
@@ -6,13 +6,13 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from analysis import load
-from code3 import vorticity
+from code3 import vortex_field
 from paths import FIGS
 
 theta, T, *_ = load(64, 'test')
 i = np.flatnonzero(np.isclose(T, 1.02))[0]
 theta = theta[i]
-w = np.rint(vorticity(theta) / (2*np.pi))
+w = vortex_field(theta)
 
 fig = plt.figure(figsize=(19.2, 10.8))
 ax = fig.add_axes([0, 0, 1, 1])

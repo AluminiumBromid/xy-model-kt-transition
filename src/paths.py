@@ -1,4 +1,4 @@
-"""Ordner für Daten und Ergebnisse, relativ zum Repo (egal, aus welchem Ordner ein Skript gestartet wird)."""
+"""Folders for data and results, relative to the repository (so a script can start from any folder)."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent

@@ -1,7 +1,7 @@
-# generierte Daten (neu erzeugen mit `python src/code3.py dataset`)
+# Generated data (make it again with `python src/code3.py dataset`)
 data/
 
-# Rohergebnisse und Abbildungen (neu erzeugen mit den Skripten in src/)
+# Raw results and figures (make them again with the scripts in src/)
 results/*.npz
 figures/
 logs/

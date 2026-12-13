@@ -1,7 +1,10 @@
-"""Task 2: SVM mit linearem, polynomialem und RBF-Kern.
+"""Task 2: SVMs with linear, polynomial and RBF kernel.
 
   python src/task2_svm.py        -> results/task2_*, figures/task2_*.png
-  python src/task2_svm.py plot   -> nur die Abbildungen neu zeichnen
+  python src/task2_svm.py plot   -> only draw the figures again
+
+C and gamma in PARAMS come from task2_tune.py. gamma is a multiple of scikit-learn's gamma='scale',
+so the same value works for every L.
 """
 import json
 import sys
@@ -14,7 +17,6 @@ from sklearn.svm import SVC
 from analysis import INPUTS, LS, T_KT, encode, evaluate, load, observables, plot_correlations, plot_fraction, report
 from paths import FIGS, RESULTS, STYLE
 
-# aus task2_tune.py; gamma als Vielfaches von sklearns gamma='scale', damit es für jedes L passt
 PARAMS = {
     'spins': {'linear': dict(C=1), 'poly': dict(C=1, gamma=1), 'rbf': dict(C=1, gamma=3)},
     'w': {'linear': dict(C=1), 'poly': dict(C=10, gamma=10), 'rbf': dict(C=0.1, gamma=3)},
@@ -22,10 +24,12 @@ PARAMS = {
 
 
 def make_svm(kernel, X, C, gamma=1):
+    """SVC with gamma as a multiple of gamma='scale' = 1 / (n_features · X.var())."""
     return SVC(kernel=kernel, degree=2, C=C, gamma=gamma / (X.shape[1] * X.var()))
 
 
 def features(theta, inp):
+    """encode() flattened to one row per snapshot."""
     return encode(theta, inp).reshape(len(theta), -1)
 
 
@@ -35,12 +39,16 @@ ROT_KERNELS = ('linear', 'rbf')
 
 
 def rotation_test(svm, theta, T):
-    """Ausgabe der SVM, wenn man alle Spins einer Konfiguration um denselben Winkel φ dreht."""
+    """SVM output when all spins of one configuration turn by the same angle φ, for each φ in ROT_PHI."""
     picks = [np.flatnonzero(np.isclose(T, t))[0] for t in ROT_T]
     return np.array([svm.decision_function(features(theta[i] + ROT_PHI[:, None, None], 'spins')) for i in picks])
 
 
 def fit():
+    """Train all SVMs, evaluate them on the test set and save the results.
+
+    As a control, a linear SVM also gets only one rotation-invariant number (|m|, E or the vortex density).
+    """
     results, summary = {}, []
     for L in LS:
         th_tr, _, y_tr, _ = load(L, 'train')
@@ -60,7 +68,6 @@ def fit():
                     results[f'rot_{kernel}'] = rotation_test(svm, th_te, T_te)
                     results[f'rot_{kernel}_b'] = svm.intercept_
 
-        # Gegenprobe: eine lineare SVM auf nur einer drehinvarianten Größe
         obs_tr, obs_te = observables(th_tr), observables(th_te)
         for name in obs_tr:
             mean, std = obs_tr[name].mean(), obs_tr[name].std()
@@ -76,6 +83,7 @@ def fit():
 
 
 def plot():
+    """Draw the Task 2 figures from the saved results."""
     r = np.load(RESULTS / 'task2_results.npz')
     with open(RESULTS / 'task2_summary.json') as file:
         acc = {(s['L'], s['input'], s['model']): s['accuracy'] for s in json.load(file)}
@@ -99,7 +107,7 @@ def plot():
         for T, f in zip(ROT_T, r[f'rot_{kernel}']):
             ax.plot(ROT_PHI, f, label=f'T = {T}')
         bottom, top = ax.get_ylim()
-        top *= 1.4                                          # Platz für die Beschriftung
+        top *= 1.4
         ax.axhspan(0, top, color='#D9662B', alpha=0.08)
         ax.text(0.1, 0.9 * top, 'classified "high T"', color='#D9662B', va='top')
         ax.set_ylim(bottom, top)
@@ -110,7 +118,7 @@ def plot():
         ax.set_title(f'{kernel} SVM on spins (L = 32)')
     b_line = axes[0].axhline(r['rot_linear_b'][0], color='black', ls='--', label='intercept b')
     axes[0].legend(handles=[b_line], loc='lower right')
-    axes[1].set_ylim(bottom=1.6 * axes[1].get_ylim()[0])    # Platz für die Legende
+    axes[1].set_ylim(bottom=1.6 * axes[1].get_ylim()[0])
     axes[1].legend(ncol=3, loc='lower center')
     for name, label in [('m', '|m|'), ('E', 'E / L²'), ('rho', 'vortex density'), ('spins', 'all spins')]:
         plot_fraction(axes[2], Ts, r[f'32_{name}_linear_frac'], label=f'{label} ({acc[32, name, "linear"]:.2f})')
